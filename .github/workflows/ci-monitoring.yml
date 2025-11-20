@@ -1,0 +1,63 @@
+name: CI - Tests avec Allure et Monitoring
+
+on:
+  push:
+    branches: [ develop ]
+  pull_request:
+    branches: [ main ] 
+
+jobs:
+  test-and-report:
+    name: Tests + Allure Report
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Config Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.13.9'
+        cache: 'pip'
+    
+    - name: Installation des dépendances
+      run: |
+        pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Installation de Node
+      uses: actions/setup-node@v4
+      with:
+        python-version: '22.4.1'
+
+    - name: Installation Allure Client
+      run: |
+        npm install -g allure-commandline
+        allure --version
+    
+    - name: Exécution des tests
+      continue-on-error: true
+      run: pytest tests/ -v --alluredir=reports
+    
+    - name: Générer le rapport HTML
+      if: always()
+      run: allure generate reports --clean -o allure-report
+
+    - name: Publier les rapports
+      if: always()
+      uses: actions/upload-artifact@v4
+      with: 
+        name: allure-results
+        path: reports/
+        retention-days: 30
+    
+    - name: Upload du rapport HTML Allure
+      if: always()
+      uses: actions/upload-artifact@v4
+      with: 
+        name: allure-html-report
+        path: allure-report/
+        retention-days: 30
+    
+    
